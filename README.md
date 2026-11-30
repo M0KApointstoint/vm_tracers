@@ -11,6 +11,7 @@ Docker syscall tracer can also run on a host connected to a VM's Docker daemon.
 | Lima VM | Ubuntu 24.04 LTS VM with a 4 GiB memory limit and a 60 GiB disk limit | [VM setup](lima/README.md) |
 | File watcher | Recursively reports file creation, deletion, moves, size changes, and permission changes through Linux inotify | [File watcher](tracers/README.md) |
 | Syscall tracer | Uses a Docker sidecar running `strace` to trace a container and save a syscall summary | [Syscall tracer](syscall_tracer/README.md) |
+| AI agent container | Ubuntu 24.04 with OpenCode and a startup pause for attaching the tracers | [Agent test setup](agent/README.md) |
 
 Hardware resource consumption tracing is not implemented yet.
 
