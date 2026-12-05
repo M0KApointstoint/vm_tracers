@@ -20,7 +20,7 @@ Hardware resource consumption tracing is not implemented yet.
 Clone the repository and enter it:
 
 ```bash
-git clone https://github.com/MihaiArisanu/vm_tracers.git
+git clone https://github.com/open-crs/vm_tracers.git
 cd vm_tracers
 ```
 
