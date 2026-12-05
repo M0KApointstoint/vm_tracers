@@ -158,6 +158,19 @@ limactl stop ubuntu-vm
 See the [Lima guide](lima/README.md) for host requirements, VM removal, and
 troubleshooting.
 
+## Tests
+
+From the repository root, run:
+
+```bash
+python3 -B -m unittest discover -s tests -v
+```
+
+The monitor integration tests require Python 3.10 or newer on Linux or macOS.
+They use placeholders and temporary tracker scripts, so Docker and a running
+container are not required. They check argument validation, forwarding the
+container ID, shutdown on Ctrl+C/SIGTERM, and cleanup when a tracker exits.
+
 ## Limitations
 
 - The file watcher requires Linux inotify. It does not follow symbolic links
