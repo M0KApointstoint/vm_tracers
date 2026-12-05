@@ -171,6 +171,11 @@ They use placeholders and temporary tracker scripts, so Docker and a running
 container are not required. They check argument validation, forwarding the
 container ID, shutdown on Ctrl+C/SIGTERM, and cleanup when a tracker exits.
 
+GitHub Actions runs the same tests on every push and pull request, on Linux
+and macOS with Python 3.10 and 3.14. See the `Tests` workflow in the repository's
+Actions tab for results. Once the workflow is on the default branch, it can
+also be started manually with **Run workflow**.
+
 ## Limitations
 
 - The file watcher requires Linux inotify. It does not follow symbolic links

@@ -2,6 +2,9 @@
 __pycache__/
 *.pyc
 
+# Uncomment if we use a local Python virtual environment:
+# .venv/
+
 # macOS metadata
 .DS_Store
 
