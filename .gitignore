@@ -1,0 +1,9 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
+# macOS metadata
+.DS_Store
+
+# Generated syscall trace reports
+/syscall_tracer/reports/
