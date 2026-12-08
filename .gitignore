@@ -2,6 +2,9 @@
 __pycache__/
 *.pyc
 
+# Ruff cache
+.ruff_cache/
+
 # Uncomment if we use a local Python virtual environment:
 # .venv/
 

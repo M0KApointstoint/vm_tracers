@@ -24,30 +24,30 @@ def docker(*args, **kwargs):
 
 
 def get_container_name(container):
-    """Verifica ca containerul exista si ruleaza; intoarce numele lui."""
+    """Check that the container exists and is running; return its name."""
     r = docker("inspect", "-f", "{{.Name}} {{.State.Running}}", container)
     if r.returncode != 0:
-        sys.exit(f"[!] Containerul '{container}' nu exista.")
+        sys.exit(f"[!] Container '{container}' does not exist.")
     name, running = r.stdout.split()
     if running != "true":
-        sys.exit(f"[!] Containerul '{container}' nu ruleaza.")
+        sys.exit(f"[!] Container '{container}' is not running.")
     return name.lstrip("/")
 
 
 def ensure_sidecar_image():
-    """Construieste o singura data imaginea cu strace."""
+    """Build the strace image if it is not already available."""
     if docker("image", "inspect", SIDECAR_IMAGE).returncode == 0:
         return
-    print(f"[*] Construiesc imaginea {SIDECAR_IMAGE} (doar prima data)...")
+    print(f"[*] Building image {SIDECAR_IMAGE} (first run only)...")
     r = docker("build", "-t", SIDECAR_IMAGE, "-", input=SIDECAR_DOCKERFILE)
     if r.returncode != 0:
-        sys.exit(f"[!] Build esuat:\n{r.stderr}")
+        sys.exit(f"[!] Build failed:\n{r.stderr}")
 
 
 def summary(calls, errors):
     total = sum(calls.values())
-    lines = [f"\n=== Sumar: {total} syscall-uri ===",
-             f"{'syscall':<20}{'apeluri':>10}{'erori':>8}{'%':>8}"]
+    lines = [f"\n=== Summary: {total} syscalls ===",
+             f"{'syscall':<20}{'calls':>10}{'errors':>8}{'%':>8}"]
     for name, n in calls.most_common():
         lines.append(f"{name:<20}{n:>10}{errors[name]:>8}{100 * n / total:>7.1f}%")
     return "\n".join(lines)
@@ -55,7 +55,7 @@ def summary(calls, errors):
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit("Folosire: python3 syscall_tracer.py <container_id>")
+        sys.exit("Usage: python3 syscall_tracer.py <container_id>")
     container = sys.argv[1]
 
     name = get_container_name(container)
@@ -66,16 +66,16 @@ def main():
 
     sidecar = f"strace-sidecar-{uuid.uuid4().hex[:8]}"
     cmd = ["docker", "run", "--rm", "-i", "--name", sidecar,
-           f"--pid=container:{container}",       # vedem procesele containerului tinta
-           "--cap-add", "SYS_PTRACE",             # strace are nevoie de ptrace
+           f"--pid=container:{container}",       # Share the target container's PID namespace.
+           "--cap-add", "SYS_PTRACE",           # strace requires ptrace access.
            "--security-opt", "seccomp=unconfined",
            SIDECAR_IMAGE, "strace", "-f", "-tt", "-p", "1"]
 
-    print(f"[*] Tracing pe '{name}'. Ctrl+C pentru stop.")
-    print(f"[*] Raport: {report}")
+    print(f"[*] Tracing '{name}'. Press Ctrl+C to stop.")
+    print(f"[*] Report: {report}")
 
     calls, errors = Counter(), Counter()
-    # strace scrie pe stderr -> il citim linie cu linie
+    # strace writes to stderr; read it line by line.
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                             text=True, errors="replace")
 
@@ -96,7 +96,7 @@ def main():
                 if syscall and ERROR_RE.search(line):
                     errors[syscall] += 1
         except KeyboardInterrupt:
-            docker("kill", "-s", "INT", sidecar)  # strace se detaseaza curat
+            docker("kill", "-s", "INT", sidecar)  # Let strace detach cleanly.
         finally:
             try:
                 proc.wait(timeout=5)
@@ -107,7 +107,7 @@ def main():
         out.write(f"\n# Stop: {datetime.now()}\n{text}\n")
 
     print(text)
-    print(f"\n[*] Salvat in: {report}")
+    print(f"\n[*] Saved to: {report}")
 
 
 if __name__ == "__main__":
