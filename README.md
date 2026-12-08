@@ -172,9 +172,23 @@ container are not required. They check argument validation, forwarding the
 container ID, shutdown on Ctrl+C/SIGTERM, and cleanup when a tracker exits.
 
 GitHub Actions runs the same tests on every push and pull request, on Linux
-and macOS with Python 3.10 and 3.14. See the `Tests` workflow in the repository's
-Actions tab for results. Once the workflow is on the default branch, it can
-also be started manually with **Run workflow**.
+and macOS with Python 3.10 and 3.14. Separate Linux jobs compile all Python
+sources, run Ruff, and build the agent image from the root Dockerfile. The
+Python tools use only the standard library, so no runtime dependencies need
+to be installed. The Docker job requires network access to download base
+images and install packages; it builds the image without publishing it.
+
+To run the additional Python checks locally:
+
+```bash
+python3 -m compileall -q monitor_container.py tracers syscall_tracer tests
+python3 -m pip install ruff==0.14.8
+ruff check .
+```
+
+See the `Tests` workflow in the repository's Actions tab for results. Once
+the workflow is on the default branch, it can also be started manually with
+**Run workflow**.
 
 ## Limitations
 
