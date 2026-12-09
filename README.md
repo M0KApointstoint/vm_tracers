@@ -12,15 +12,64 @@ Docker syscall tracer can also run on a host connected to a VM's Docker daemon.
 | File watcher | Recursively reports file creation, deletion, moves, size changes, and permission changes through Linux inotify | [File watcher](tracers/README.md) |
 | Syscall tracer | Uses a Docker sidecar running `strace` to trace a container and save a syscall summary | [Syscall tracer](syscall_tracer/README.md) |
 | AI agent container | Ubuntu 24.04 with OpenCode and a startup pause for attaching the tracers | [Agent test setup](agent/README.md) |
+| Container monitor | Starts file and resource trackers together; currently uses placeholders | [Integration guide](#monitor-a-container-with-placeholders) |
 
 Hardware resource consumption tracing is not implemented yet.
+
+### Monitor a container with placeholders
+
+Task 3 is implemented by `monitor_container.py`. Run it on Linux or macOS with
+Python 3.10 or newer:
+
+```bash
+python3 monitor_container.py <container-id>
+```
+
+It starts two independent processes for the same container ID: the recursive
+file tracker slot (task 1) and the RAM/GPU/CPU tracker slot (task 2). Both
+currently run explicit **placeholders**. No Docker connection is made, the ID
+is not checked against Docker, and no real file events or usage data are
+collected. You can use a dummy ID to test the integration flow.
+
+Press **Ctrl+C** to stop both processes. SIGTERM also stops monitoring. If
+either tracker exits, even with code 0, the monitor stops the other tracker
+and exits with code 1 so that partial monitoring is not silently left running.
+Trackers have five seconds to handle SIGINT before remaining processes in
+their process groups are killed. The target container is never stopped by
+the orchestrator.
+
+When tasks 1 and 2 are ready, select the real scripts (either option can also
+be used separately while the other component remains a placeholder):
+
+```bash
+python3 monitor_container.py <container-id> \
+  --file-tracker /path/to/container_file_tracker.py \
+  --resource-tracker /path/to/container_usage_tracker.py
+```
+
+The integration contract for both scripts is:
+
+- Run as `python3 -u SCRIPT CONTAINER_ID`, using the monitor's Python interpreter.
+- Accept the container ID as the first positional argument and validate/access
+  the target container themselves.
+- Stay running while monitoring; write events/metrics to stdout and errors to
+  stderr. Both streams are inherited by the monitor, so output appears in the
+  same terminal. Include a component label in output to distinguish the streams.
+- Handle SIGINT to release resources and exit. Keep child processes in the
+  inherited process group so the monitor can clean them up.
+
+Relative script paths are resolved from the current working directory. Default
+placeholder paths are resolved from the repository, so the monitor can be
+started from any directory. The existing `tracers/file_watcher.py` takes a
+directory, not a container ID; task 1 must provide the container-aware script
+before it can be used here. The syscall tracer is separate from these two slots.
 
 ## Get started
 
 Clone the repository and enter it:
 
 ```bash
-git clone https://github.com/MihaiArisanu/vm_tracers.git
+git clone https://github.com/open-crs/vm_tracers.git
 cd vm_tracers
 ```
 
@@ -108,6 +157,38 @@ limactl stop ubuntu-vm
 
 See the [Lima guide](lima/README.md) for host requirements, VM removal, and
 troubleshooting.
+
+## Tests
+
+From the repository root, run:
+
+```bash
+python3 -B -m unittest discover -s tests -v
+```
+
+The monitor integration tests require Python 3.10 or newer on Linux or macOS.
+They use placeholders and temporary tracker scripts, so Docker and a running
+container are not required. They check argument validation, forwarding the
+container ID, shutdown on Ctrl+C/SIGTERM, and cleanup when a tracker exits.
+
+GitHub Actions runs the same tests on every push and pull request, on Linux
+and macOS with Python 3.10 and 3.14. Separate Linux jobs compile all Python
+sources, run Ruff, and build the agent image from the root Dockerfile. The
+Python tools use only the standard library, so no runtime dependencies need
+to be installed. The Docker job requires network access to download base
+images and install packages; it builds the image without publishing it.
+
+To run the additional Python checks locally:
+
+```bash
+python3 -m compileall -q monitor_container.py tracers syscall_tracer tests
+python3 -m pip install ruff==0.14.8
+ruff check .
+```
+
+See the `Tests` workflow in the repository's Actions tab for results. Once
+the workflow is on the default branch, it can also be started manually with
+**Run workflow**.
 
 ## Limitations
 
