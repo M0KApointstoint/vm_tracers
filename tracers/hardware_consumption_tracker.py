@@ -26,6 +26,11 @@ def find_cgroup(pid: int) -> str:
         line: str = file.read().strip()
     return "/sys/fs/cgroup" + line.removeprefix("0::")
 
+def read_memory(cgroup: str) -> int:
+    """Return the memory used by the cgroup in bytes: physical RAM + cache."""
+    with open(f"{cgroup}/memory.current") as file:
+        return int(file.read())
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -36,6 +41,7 @@ def main() -> None:
 
     pid: int = find_container_pid(args.container_id)
     cgroup: str = find_cgroup(pid)
-    print(f"[resources] cgroup: {cgroup}")
+    memory: int = read_memory(cgroup)
+    print(f"[resources] ram  {memory / 2**20:.1f} MiB")
 
 main()
