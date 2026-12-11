@@ -333,7 +333,7 @@ waits for 10 minutes, then watch it:
 $ sudo docker run -d --name test-tracker alpine sleep 600
 $ sudo ./hardware_consumption_tracker.py test-tracker
 [resources] Watching test-tracker (press Ctrl+C to stop)
-[resources] cpu   0.0%   ram     0.4 MiB
+[resources] cpu   0.0%   ram     0.4 MiB (anon 0.0 MiB, file 0.0 MiB, kernel 0.4 MiB)
 ```
 
 Terminal 2, keep one CPU core busy inside the container:
@@ -345,7 +345,7 @@ $ sudo docker exec -d test-tracker sh -c 'while :; do :; done'
 Terminal 1 now shows about 100%, a whole core:
 
 ```console
-[resources] cpu 100.0%   ram     0.4 MiB
+[resources] cpu   0.0%   ram     0.4 MiB (anon 0.0 MiB, file 0.0 MiB, kernel 0.4 MiB)
 ```
 
 Terminal 2, stop the container. This takes about 10 seconds, because
@@ -369,9 +369,9 @@ $ sudo docker rm test-tracker
 
 ### Limitations
 
-- The memory includes the page cache: files the container read recently,
-  kept in RAM so they load faster. The kernel frees it when RAM is needed,
-  so the number is higher than the one shown by Ubuntu's System Monitor.
+- The `ram` total includes the page cache (`file`), which the kernel frees
+  when RAM is needed, so it is higher than the memory shown by Ubuntu's
+  System Monitor. `anon` is the closest to it.
 - 100% CPU is one whole core. A container using several cores shows more,
   up to 100% times the number of cores.
 - The CPU usage is averaged over each second, so short spikes are smoothed.
