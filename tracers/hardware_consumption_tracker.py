@@ -2,6 +2,7 @@
 """Print the RAM and CPU usage of a Docker container, line by line."""
 
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -59,6 +60,9 @@ def main() -> None:
     pid: int = find_container_pid(args.container_id)
     cgroup: str = find_cgroup(pid)
 
+    # Logical CPUs of the machine; cpu_count() returns None if it cannot tell.
+    cores: int = os.cpu_count() or 1
+
     print(f"[resources] Watching {args.container_id} (press Ctrl+C to stop)")
     cpu_before: int = read_cpu_time(cgroup)
     time_before: float = time.monotonic()
@@ -71,7 +75,8 @@ def main() -> None:
             cpu_percent: float = (cpu_now - cpu_before) / ((time_now - time_before) * 1_000_000) * 100
             memory: int = read_memory(cgroup)
             types: dict[str, int] = read_memory_types(cgroup)
-            print(f"[resources] cpu {cpu_percent:5.1f}%   ram {memory / 2**20:7.1f} MiB"
+            print(f"[resources] cpu {cpu_percent:5.1f}% ({cpu_percent / cores:4.1f}% of {cores} cores)"
+                  f"   ram {memory / 2**20:7.1f} MiB"
                   f" (anon {types['anon'] / 2**20:.1f} MiB,"
                   f" file {types['file'] / 2**20:.1f} MiB,"
                   f" kernel {types['kernel'] / 2**20:.1f} MiB)")
