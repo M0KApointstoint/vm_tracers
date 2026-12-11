@@ -340,3 +340,19 @@ Then remove the test container:
 ```console
 $ sudo docker rm test-tracker
 ```
+
+### Limitations
+
+- The memory includes the page cache: files the container read recently,
+  kept in RAM so they load faster. The kernel frees it when RAM is needed,
+  so the number is higher than the one shown by Ubuntu's System Monitor.
+- 100% CPU is one whole core. A container using several cores shows more,
+  up to 100% times the number of cores.
+- The CPU usage is averaged over each second, so short spikes are smoothed.
+- GPU usage is not reported yet.
+- Only cgroup v2 is supported. On systems that still use cgroup v1 the
+  tracker cannot find the container's cgroup.
+- The tracker reads the cgroup files directly, so it must run on the
+  machine where the container runs. It does not work with a remote Docker
+  daemon or with Docker Desktop, where containers run in a hidden VM.
+  
