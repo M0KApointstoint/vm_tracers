@@ -298,6 +298,32 @@ $ sudo ./hardware_consumption_tracker.py CONTAINER
 
 `CONTAINER` is the name or ID of a running container. Press Ctrl+C to stop.
 
+### Output
+
+Each line shows the usage during the last second, for example:
+
+```console
+[resources] cpu 100.0%   ram     0.6 MiB (anon 0.1 MiB, file 0.0 MiB, kernel 0.5 MiB)
+```
+
+- `cpu`: CPU time used by the container during the last second, as a
+  percentage of one core. 100% is one whole core.
+- `ram`: all the memory used by the container, read from `memory.current`.
+  It is `anon` + `file` + `kernel`, plus a few small types such as socket
+  buffers. 1 MiB is 1024 × 1024 bytes.
+- `anon`: memory with no file behind it: the heap (`malloc`), the stacks,
+  `.bss`, and `.data` once it is written to. When RAM runs out, it can only
+  be moved to swap.
+- `file`: the page cache: contents of files the container read or wrote,
+  including the code of its programs and libraries (`.text`), and shared
+  memory. When RAM runs out, the kernel frees it and reads it from disk
+  again if needed.
+- `kernel`: memory the kernel uses for the container's processes, such as
+  page tables and kernel stacks.
+
+The three types are read from `memory.stat`. A page used by several
+containers is counted only once, for the container that used it first.
+
 ### Example
 
 Terminal 1, from `~/vm_tracers/tracers`, start a test container that only
@@ -355,4 +381,3 @@ $ sudo docker rm test-tracker
 - The tracker reads the cgroup files directly, so it must run on the
   machine where the container runs. It does not work with a remote Docker
   daemon or with Docker Desktop, where containers run in a hidden VM.
-  
