@@ -32,6 +32,12 @@ def read_memory(cgroup: str) -> int:
     with open(f"{cgroup}/memory.current") as file:
         return int(file.read())
 
+def read_cpu_time(cgroup: str) -> int:
+    """Return the CPU time used by the cgroup since it started, in microseconds."""
+    # The first line is always "usage_usec NUMBER".
+    with open(f"{cgroup}/cpu.stat") as file:
+        return int(file.readline().split()[1])
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -44,11 +50,18 @@ def main() -> None:
     cgroup: str = find_cgroup(pid)
 
     print(f"[resources] Watching {args.container_id} (press Ctrl+C to stop)")
+    cpu_before: int = read_cpu_time(cgroup)
+    time_before: float = time.monotonic()
     try:
         while True:
-            memory: int = read_memory(cgroup)
-            print(f"[resources] ram  {memory / 2**20:.1f} MiB")
             time.sleep(1)
+            cpu_now: int = read_cpu_time(cgroup)
+            time_now: float = time.monotonic()
+            # CPU time used / time passed, both in microseconds.
+            cpu_percent: float = (cpu_now - cpu_before) / ((time_now - time_before) * 1_000_000) * 100
+            memory: int = read_memory(cgroup)
+            print(f"[resources] cpu {cpu_percent:5.1f}%   ram {memory / 2**20:7.1f} MiB")
+            cpu_before, time_before = cpu_now, time_now
     except KeyboardInterrupt:
         pass
 
