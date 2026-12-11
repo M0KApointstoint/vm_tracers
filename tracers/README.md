@@ -273,3 +273,27 @@ $ rm -rf /tmp/test_watch /tmp/sub
   $ grep -c created /tmp/watch.log
   16384
   ```
+
+## hardware_consumption_tracker.py
+
+Prints, once a second, how much CPU and memory a running Docker container
+uses. The numbers are read from the container's cgroup, the files in which
+the Linux kernel counts the resources used by a group of processes, so it
+needs nothing beyond Python and the Docker CLI.
+
+### Requirements
+
+- Linux with cgroup v2: `stat -fc %T /sys/fs/cgroup` prints `cgroup2fs`
+- Python 3.10 or newer
+- Docker, on the same machine as the tracker
+- Access to Docker: run the tracker with `sudo`
+
+### Usage
+
+From `~/vm_tracers/tracers`:
+
+```console
+$ sudo ./hardware_consumption_tracker.py CONTAINER
+```
+
+`CONTAINER` is the name or ID of a running container. Press Ctrl+C to stop.
