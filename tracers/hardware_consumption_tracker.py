@@ -32,6 +32,16 @@ def read_memory(cgroup: str) -> int:
     with open(f"{cgroup}/memory.current") as file:
         return int(file.read())
 
+def read_memory_types(cgroup: str) -> dict[str, int]:
+    """Return the memory used by the cgroup in bytes, for each type of memory."""
+    # Each line is "TYPE BYTES", e.g. "anon 104857600".
+    types: dict[str, int] = {}
+    with open(f"{cgroup}/memory.stat") as file:
+        for line in file:
+            name, value = line.split()
+            types[name] = int(value)
+    return types
+
 def read_cpu_time(cgroup: str) -> int:
     """Return the CPU time used by the cgroup since it started, in microseconds."""
     # The first line is always "usage_usec NUMBER".
@@ -60,7 +70,11 @@ def main() -> None:
             # CPU time used / time passed, both in microseconds.
             cpu_percent: float = (cpu_now - cpu_before) / ((time_now - time_before) * 1_000_000) * 100
             memory: int = read_memory(cgroup)
-            print(f"[resources] cpu {cpu_percent:5.1f}%   ram {memory / 2**20:7.1f} MiB")
+            types: dict[str, int] = read_memory_types(cgroup)
+            print(f"[resources] cpu {cpu_percent:5.1f}%   ram {memory / 2**20:7.1f} MiB"
+                  f" (anon {types['anon'] / 2**20:.1f} MiB,"
+                  f" file {types['file'] / 2**20:.1f} MiB,"
+                  f" kernel {types['kernel'] / 2**20:.1f} MiB)")
             cpu_before, time_before = cpu_now, time_now
     except KeyboardInterrupt:
         pass
