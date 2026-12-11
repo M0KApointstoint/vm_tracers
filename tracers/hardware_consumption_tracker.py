@@ -64,5 +64,8 @@ def main() -> None:
             cpu_before, time_before = cpu_now, time_now
     except KeyboardInterrupt:
         pass
+    # The cgroup directory is deleted when the container stops.
+    except FileNotFoundError:
+        sys.exit(f"Error: container {args.container_id} stopped.")
 
 main()
