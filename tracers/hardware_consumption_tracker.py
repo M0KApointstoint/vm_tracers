@@ -19,6 +19,13 @@ def find_container_pid(container: str) -> int:
         sys.exit(f"Error: container {container} is not running.")
     return pid
 
+def find_cgroup(pid: int) -> str:
+    """Return the directory of the cgroup the process belongs to."""
+    # With cgroup v2 the file has a single line: "0::/path/of/the/group".
+    with open(f"/proc/{pid}/cgroup") as file:
+        line: str = file.read().strip()
+    return "/sys/fs/cgroup" + line.removeprefix("0::")
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -28,6 +35,7 @@ def main() -> None:
     args: argparse.Namespace = parser.parse_args()
 
     pid: int = find_container_pid(args.container_id)
-    print(f"[resources] container: {args.container_id}, main process: {pid}")
+    cgroup: str = find_cgroup(pid)
+    print(f"[resources] cgroup: {cgroup}")
 
 main()
