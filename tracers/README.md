@@ -303,11 +303,13 @@ $ sudo ./hardware_consumption_tracker.py CONTAINER
 Each line shows the usage during the last second, for example:
 
 ```console
-[resources] cpu 100.0%   ram     0.6 MiB (anon 0.1 MiB, file 0.0 MiB, kernel 0.5 MiB)
+[resources] cpu 199.9% (16.7% of 12 cores)   ram     0.8 MiB (anon 0.2 MiB, file 0.0 MiB, kernel 0.6 MiB)
 ```
 
 - `cpu`: CPU time used by the container during the last second, as a
-  percentage of one core. 100% is one whole core.
+  percentage of one core: 100% is one whole core. In parentheses, the same
+  usage as a share of all the logical CPUs of the machine; with
+  hyperthreading, each physical core counts as two.
 - `ram`: all the memory used by the container, read from `memory.current`.
   It is `anon` + `file` + `kernel`, plus a few small types such as socket
   buffers. 1 MiB is 1024 × 1024 bytes.
@@ -333,7 +335,7 @@ waits for 10 minutes, then watch it:
 $ sudo docker run -d --name test-tracker alpine sleep 600
 $ sudo ./hardware_consumption_tracker.py test-tracker
 [resources] Watching test-tracker (press Ctrl+C to stop)
-[resources] cpu   0.0%   ram     0.4 MiB (anon 0.0 MiB, file 0.0 MiB, kernel 0.4 MiB)
+[resources] cpu   0.0% ( 0.0% of 12 cores)   ram     0.4 MiB (anon 0.0 MiB, file 0.0 MiB, kernel 0.4 MiB)
 ```
 
 Terminal 2, keep one CPU core busy inside the container:
@@ -345,7 +347,7 @@ $ sudo docker exec -d test-tracker sh -c 'while :; do :; done'
 Terminal 1 now shows about 100%, a whole core:
 
 ```console
-[resources] cpu   0.0%   ram     0.4 MiB (anon 0.0 MiB, file 0.0 MiB, kernel 0.4 MiB)
+[resources] cpu 100.0% ( 8.3% of 12 cores)   ram     0.6 MiB (anon 0.1 MiB, file 0.0 MiB, kernel 0.5 MiB)
 ```
 
 Terminal 2, stop the container. This takes about 10 seconds, because
@@ -372,8 +374,9 @@ $ sudo docker rm test-tracker
 - The `ram` total includes the page cache (`file`), which the kernel frees
   when RAM is needed, so it is higher than the memory shown by Ubuntu's
   System Monitor. `anon` is the closest to it.
-- 100% CPU is one whole core. A container using several cores shows more,
-  up to 100% times the number of cores.
+- A CPU limit set with `docker run --cpus` is not shown. A container
+  limited to 2 CPUs never goes above 200%, but the share in parentheses
+  is still out of all the CPUs of the machine.
 - The CPU usage is averaged over each second, so short spikes are smoothed.
 - GPU usage is not reported yet.
 - Only cgroup v2 is supported. On systems that still use cgroup v1 the
