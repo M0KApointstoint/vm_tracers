@@ -4,6 +4,7 @@
 import argparse
 import subprocess
 import sys
+import time
 
 def find_container_pid(container: str) -> int:
     """Return the PID of the container's main process, or exit with an error."""
@@ -41,7 +42,14 @@ def main() -> None:
 
     pid: int = find_container_pid(args.container_id)
     cgroup: str = find_cgroup(pid)
-    memory: int = read_memory(cgroup)
-    print(f"[resources] ram  {memory / 2**20:.1f} MiB")
+
+    print(f"[resources] Watching {args.container_id} (press Ctrl+C to stop)")
+    try:
+        while True:
+            memory: int = read_memory(cgroup)
+            print(f"[resources] ram  {memory / 2**20:.1f} MiB")
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
 
 main()
