@@ -297,3 +297,46 @@ $ sudo ./hardware_consumption_tracker.py CONTAINER
 ```
 
 `CONTAINER` is the name or ID of a running container. Press Ctrl+C to stop.
+
+### Example
+
+Terminal 1, from `~/vm_tracers/tracers`, start a test container that only
+waits for 10 minutes, then watch it:
+
+```console
+$ sudo docker run -d --name test-tracker alpine sleep 600
+$ sudo ./hardware_consumption_tracker.py test-tracker
+[resources] Watching test-tracker (press Ctrl+C to stop)
+[resources] cpu   0.0%   ram     0.4 MiB
+```
+
+Terminal 2, keep one CPU core busy inside the container:
+
+```console
+$ sudo docker exec -d test-tracker sh -c 'while :; do :; done'
+```
+
+Terminal 1 now shows about 100%, a whole core:
+
+```console
+[resources] cpu 100.0%   ram     0.4 MiB
+```
+
+Terminal 2, stop the container. This takes about 10 seconds, because
+`sleep` ignores the stop signal and Docker waits before killing it:
+
+```console
+$ sudo docker stop test-tracker
+```
+
+The tracker exits:
+
+```console
+Error: container test-tracker stopped.
+```
+
+Then remove the test container:
+
+```console
+$ sudo docker rm test-tracker
+```
