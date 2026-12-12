@@ -10,11 +10,13 @@ Docker syscall tracer can also run on a host connected to a VM's Docker daemon.
 | --- | --- | --- |
 | Lima VM | Ubuntu 24.04 LTS VM with a 4 GiB memory limit and a 60 GiB disk limit | [VM setup](lima/README.md) |
 | File watcher | Recursively reports file creation, deletion, moves, size changes, and permission changes through Linux inotify | [File watcher](tracers/README.md) |
+| Hardware consumption tracker | Prints the CPU, memory and GPU usage of a Docker container once a second; in progress | [Hardware consumption tracker](tracers/README.md#hardware_consumption_trackerpy) |
 | Syscall tracer | Uses a Docker sidecar running `strace` to trace a container and save a syscall summary | [Syscall tracer](syscall_tracer/README.md) |
 | AI agent container | Ubuntu 24.04 with OpenCode and a startup pause for attaching the tracers | [Agent test setup](agent/README.md) |
 | Container monitor | Starts file and resource trackers together; currently uses placeholders | [Integration guide](#monitor-a-container-with-placeholders) |
 
-Hardware resource consumption tracing is not implemented yet.
+Hardware resource consumption tracing is in progress: CPU and memory usage
+are reported, GPU usage only for Intel GPUs that use the `i915` driver.
 
 ### Monitor a container with placeholders
 
@@ -42,9 +44,9 @@ When tasks 1 and 2 are ready, select the real scripts (either option can also
 be used separately while the other component remains a placeholder):
 
 ```bash
-python3 monitor_container.py <container-id> \
+sudo python3 monitor_container.py <container-id> \
   --file-tracker /path/to/container_file_tracker.py \
-  --resource-tracker /path/to/container_usage_tracker.py
+  --resource-tracker tracers/hardware_consumption_tracker.py
 ```
 
 The integration contract for both scripts is:
